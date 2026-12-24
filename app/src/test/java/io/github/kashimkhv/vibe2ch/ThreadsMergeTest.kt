@@ -5,6 +5,7 @@ import org.junit.Test
 import io.github.kashimkhv.vibe2ch.domain.model.ThreadSummary
 import io.github.kashimkhv.vibe2ch.ui.threads.mergeFirstPage
 import io.github.kashimkhv.vibe2ch.ui.threads.mergeThreads
+import io.github.kashimkhv.vibe2ch.ui.threads.shouldQuietRefreshOnResume
 
 class ThreadsMergeTest {
 
@@ -76,5 +77,17 @@ class ThreadsMergeTest {
             keepLoadedTail = true,
         )
         assertEquals(listOf(3, 1, 2), merged.map { it.num })
+    }
+
+    @Test
+    fun `return from the image viewer keeps the list as is`() {
+        // Из ленты открыли картинку и закрыли её, не заходя в тред: тихий
+        // refresh не должен переставлять карточки и сбивать прокрутку.
+        assertEquals(false, shouldQuietRefreshOnResume(returningFromMedia = true))
+    }
+
+    @Test
+    fun `return from a thread refreshes the list quietly`() {
+        assertEquals(true, shouldQuietRefreshOnResume(returningFromMedia = false))
     }
 }

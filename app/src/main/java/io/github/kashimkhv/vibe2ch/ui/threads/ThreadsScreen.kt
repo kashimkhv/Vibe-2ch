@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -104,15 +105,23 @@ fun ThreadsScreen(
     // Одно время на всю ленту: относительные подписи обновляются вместе.
     val nowMillis = rememberWallClock(state.relativeDates)
 
+    // Открыли просмотрщик картинки прямо из ленты. Вернувшись оттуда, тред
+    // никто не читал и не бампал, поэтому тихий refresh на возврате не нужен:
+    // он переставил бы карточки по свежему бампу и сбил место прокрутки.
+    var returningFromMedia by rememberSaveable { mutableStateOf(false) }
+
     // Плейлист просмотрщика общий на приложение. Возврат из галереи в список
     // не должен влиять на тред, который откроют позже: забываем, до чего
     // долистали, — прокрутка к «последнему файлу» нужна только в треде.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.discardMediaSwipe()
-        // Возврат из треда (и из настроек, и из галереи): тихо подтягиваем
-        // первую страницу — счётчики постов, порядок по бампу, умершие треды.
-        // Спиннера и ошибок тут нет: при сбое лента остаётся прежней.
-        scope.launch { viewModel.refreshQuietly() }
+        if (shouldQuietRefreshOnResume(returningFromMedia)) {
+            // Возврат из треда (и из настроек): тихо подтягиваем первую
+            // страницу — счётчики постов, порядок по бампу, умершие треды.
+            // Спиннера и ошибок тут нет: при сбое лента остаётся прежней.
+            scope.launch { viewModel.refreshQuietly() }
+        }
+        returningFromMedia = false
     }
 
     // Обновление — это новая лента с первой страницы, поэтому сначала наверх:
@@ -254,6 +263,7 @@ fun ThreadsScreen(
                                 onHide = { viewModel.hide(thread) },
                                 onOpenAttachment = { file ->
                                     viewModel.prepareMedia(thread, file)
+                                    returningFromMedia = true
                                     onOpenMedia(file)
                                 },
                             )
@@ -301,6 +311,13 @@ fun ThreadsScreen(
 
 /** Сколько карточек остаётся до конца, когда начинается догрузка. */
 private const val LOAD_MORE_PREFETCH = 3
+
+/**
+ * Нужно ли тихо обновлять ленту при возврате на экран. Возврат из просмотрщика
+ * картинок, открытого из ленты, не обновляет список: тред не открывали, и
+ * перестановка по бампу только сбила бы место прокрутки.
+ */
+internal fun shouldQuietRefreshOnResume(returningFromMedia: Boolean): Boolean = !returningFromMedia
 
 /** Низ списка: спиннер догрузки, кнопка повтора после ошибки или «конец списка». */
 @Composable

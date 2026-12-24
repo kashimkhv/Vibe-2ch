@@ -49,7 +49,7 @@ Android 8.0+ · 4,5 МБ. Обновления — в приложении: «Н
 ```bash
 export JAVA_HOME=/path/to/jdk-21   # JDK 21 и Android SDK с платформой 37
 ./gradlew :app:assembleDebug       # debug встаёт рядом с release
-./gradlew :app:testDebugUnitTest   # 251 тест
+./gradlew :app:testDebugUnitTest   # 253 теста
 ./gradlew :app:assembleRelease     # R8 + shrinkResources, нужен keystore
 ```
 
